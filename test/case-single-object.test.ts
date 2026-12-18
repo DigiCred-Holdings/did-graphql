@@ -35,3 +35,16 @@ test('a body that is neither shape, or a 404, is not found', async () => {
   assert.equal(await getCFItem(configServing({ unexpected: true }), 'item-1'), null)
   assert.equal(await getCFItem(configServing('not found', 404), 'item-1'), null)
 })
+
+test('a body for a different id, or an array, is not found', async () => {
+  assert.equal(await getCFDocument(configServing(ITEM), 'doc-1'), null)
+  assert.equal(await getCFItem(configServing({ ...ITEM, identifier: 'item-2' }), 'item-1'), null)
+  assert.equal(await getCFItem(configServing({ CFItem: { ...ITEM, identifier: 'item-2' } }), 'item-1'), null)
+  assert.equal(await getCFItem(configServing({ CFItem: [ITEM] }), 'item-1'), null)
+  assert.equal(await getCFItem(configServing([ITEM]), 'item-1'), null)
+})
+
+test('the id match ignores letter case', async () => {
+  const upper = { ...ITEM, identifier: 'ITEM-1' }
+  assert.deepEqual(await getCFItem(configServing(upper), 'item-1'), upper)
+})

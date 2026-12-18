@@ -331,23 +331,25 @@ export async function getCFPackage(config: CaseConfig, packageId: string): Promi
  * The object a single-object CASE GET returns. The 1EdTech binding sends the object itself, while older
  * go-case wrapped it as `{ "CFItem": {...} }`, so both are read.
  */
-function singleObject<T>(result: Record<string, unknown> | null, key: string): T | null {
-  if (!result) return null
+function singleObject<T>(result: Record<string, unknown> | null, key: string, id: string): T | null {
+  if (!result || Array.isArray(result)) return null
   const wrapped = result[key]
-  if (wrapped && typeof wrapped === 'object') return wrapped as T
-  return typeof result['identifier'] === 'string' ? (result as T) : null
+  const candidate = wrapped !== undefined ? wrapped : result
+  if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return null
+  const identifier = (candidate as Record<string, unknown>)['identifier']
+  return typeof identifier === 'string' && identifier.toLowerCase() === id.toLowerCase() ? (candidate as T) : null
 }
 
 /** One framework's own metadata by id — GET /ims/case/v1p1/CFDocuments/{id}. */
 export async function getCFDocument(config: CaseConfig, id: string): Promise<CFDocument | null> {
   const result = await fetchJson<Record<string, unknown>>(`${caseBaseUrl(config)}/CFDocuments/${encodeURIComponent(id)}`, config)
-  return singleObject<CFDocument>(result, 'CFDocument')
+  return singleObject<CFDocument>(result, 'CFDocument', id)
 }
 
 /** One CFItem by id, from any framework on the server — GET /ims/case/v1p1/CFItems/{id}. */
 export async function getCFItem(config: CaseConfig, id: string): Promise<CFItem | null> {
   const result = await fetchJson<Record<string, unknown>>(`${caseBaseUrl(config)}/CFItems/${encodeURIComponent(id)}`, config)
-  return singleObject<CFItem>(result, 'CFItem')
+  return singleObject<CFItem>(result, 'CFItem', id)
 }
 
 /**
